@@ -1,6 +1,6 @@
 import { getLanguageFromPath, highlightCode, type Theme } from "@earendil-works/pi-coding-agent";
 import { backgroundAnsi, rgbColor, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { diffWordsWithSpace } from "diff";
+import { diffWordsWithSpace } from "./vendor/diff/diff/word.js";
 import { stripAnsi } from "./utils.ts";
 
 const MAX_PREVIEW_LINES = 16;
