@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Rebase this fork's commits onto the newest upstream release and (optionally) push.
 #
-# Upstream marks releases with "chore: release X.Y.Z" commits on main, not git
-# tags, so this script tracks those commits. Fork main therefore only ever
+# A release is the newest commit on upstream main carrying the highest
+# package.json version. Upstream's release commit message has changed several
+# times ("chore: release", "chore: bump version to", bare versions), so the
+# version field is the only stable signal. Fork main therefore only ever
 # contains "newest upstream release + audited fork commits", never upstream
 # main's in-between commits.
 #
@@ -19,13 +21,22 @@ if [ "${1:-}" = "--push" ]; then PUSH=true; fi
 
 git fetch "$UPSTREAM"
 
-# Newest release commit reachable from upstream main.
-BASE=$(git rev-list --grep="^chore: release" -1 "$UPSTREAM/main" || true)
+# Highest package.json version on upstream main; on equal versions the newest
+# commit wins (rev-list is newest-first). Fails loudly instead of falling back
+# to the upstream tip, which would silently track unreleased commits.
+BASE=""
+BASE_VERSION=""
+for sha in $(git rev-list "$UPSTREAM/main" -- package.json); do
+	version=$(git show "$sha":package.json 2>/dev/null | grep -m1 '"version"' | sed 's/[^0-9.]//g') || true
+	if [ -n "$version" ] && { [ -z "$BASE_VERSION" ] || [ "$(printf '%s\n%s\n' "$version" "$BASE_VERSION" | sort -V | head -1)" = "$BASE_VERSION" ]; }; then
+		BASE=$sha
+		BASE_VERSION=$version
+	fi
+done
 if [ -z "$BASE" ]; then
-	echo "No upstream release commit found; falling back to upstream/main tip." >&2
-	BASE="$UPSTREAM/main"
+	echo "Could not find a package.json version on $UPSTREAM/main; aborting." >&2
+	exit 1
 fi
-BASE_VERSION=$(git show "$BASE":package.json | grep -m1 '"version"' | sed 's/[^0-9.]//g')
 echo "Syncing ${BRANCH} onto upstream release ${BASE_VERSION} ($(git rev-parse --short "$BASE"))"
 
 # Fork commits are everything between the merge base with upstream main and our branch.
