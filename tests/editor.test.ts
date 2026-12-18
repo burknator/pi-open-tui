@@ -907,6 +907,8 @@ test("keeps a hardware cursor after Pi re-applies its runtime settings", () => {
 	hostTui.stop();
 });
 
+const LOGO_HEIGHT = 7;
+
 // Header layout and colors.
 function createHeader(accent = "\x1b[35m"): OpenTuiHeader {
 	return new OpenTuiHeader(
@@ -931,9 +933,8 @@ test("clips the compact header to every narrow viewport width", () => {
 	const header = createHeader();
 	for (let width = 0; width < 24; width++) {
 		const lines = header.render(width);
-		assert.equal(lines.length, 1);
+		assert.equal(lines.length, LOGO_HEIGHT);
 		assert.ok(lines.every((line) => visibleWidth(line) <= width), `header width ${width}`);
-		assert.equal(stripAnsi(lines[0] ?? ""), `Pi v${VERSION}`.slice(0, width));
 	}
 });
 
@@ -950,12 +951,10 @@ test("keeps the static seven-row logo shape, spacing, and per-cell theme colorin
 	for (const accent of ["\x1b[35m", "\x1b[36m"]) {
 		const header = createHeader(accent);
 		const paint = (text: string) => `${accent}${text}\x1b[39m`;
-		const expected = logo.map((line) =>
-			`${paint("│")}${" ".repeat(13)}${line.replace(/███/g, paint)}${" ".repeat(13)}${paint("│")}`,
-		);
-		assert.deepEqual(header.render(40).slice(1, 8), expected);
+		const expected = logo.map((line) => `${" ".repeat(14)}${paint(line)}`);
+		assert.deepEqual(header.render(40), expected);
 		header.invalidate();
-		assert.deepEqual(header.render(40).slice(1, 8), expected);
+		assert.deepEqual(header.render(40), expected);
 	}
 });
 

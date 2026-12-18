@@ -8,7 +8,7 @@ A cleaner, more informative terminal UI for the [Pi](https://pi.dev) coding agen
 
 ## What you get
 
-- **Branded Pi header** — model, thinking level, working directory, and quick slash-command hints at a glance
+- **Branded Pi header** — centered Pi logo at the top of the UI
 - **Responsive two-row footer** — directory, Git state, detected runtime, live timer, context usage, tokens, cost, and extension status, gracefully adapting to narrow terminals
 - **Framed editor** — block, bar, and underline cursor styles, built to play nicely with compatible custom editors from other extensions
 - **Project & Git awareness** — detects 50+ runtimes and tracks detailed Git state (ahead/behind, staged, modified, untracked, stash, and detached HEAD)
@@ -74,7 +74,7 @@ Switching **Tool view** to **Compact** reveals **Compact extension tools** under
 
 ### Header, footer, and editor
 
-The **header** surfaces your active model, project context, and useful command hints right at the top. Below the conversation, the **two-row footer** keeps your directory, Git state, detected runtime, running timer, context bar, model details, tokens, and session cost visible—and every field can be toggled on or off.
+The **header** shows a centered Pi logo at the top of the UI. Below the conversation, the **two-row footer** keeps your directory, Git state, detected runtime, running timer, context bar, model details, tokens, and session cost visible—and every field can be toggled on or off.
 
 - **Smart width handling** — When there's room, the footer shows the full `~`-relative path and Git branch. As the window narrows, it compacts paths and shortens branches first, keeping Git status counts visible before dropping lower-priority fields. Prefer a fixed basename or absolute path? Set `footerCwdFormat` in `open-tui.json` (see [footer options](./docs/configuration.md#footer-options)).
 - **Live Git updates** — Git status refreshes after tool runs (including commits on the current branch), batching rapid bursts and flushing any pending update as soon as the agent finishes.
