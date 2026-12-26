@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebase this fork's commits onto the newest upstream release and (optionally) push.
+# Rebase this fork's commits onto the newest upstream release.
 #
 # A release is the newest commit on upstream main carrying the highest
 # package.json version. Upstream's release commit message has changed several
@@ -14,15 +14,16 @@
 # fresh afterwards as a new fork-notice commit.
 #
 # Usage:
-#   scripts/sync-upstream.sh           rebase onto the release, run tests locally
-#   scripts/sync-upstream.sh --push    also force-push main to origin
+#   scripts/sync-upstream.sh    rebase onto the release, re-apply the fork
+#                               notice, run tests. Publishing is deliberately
+#                               NOT part of this script: an audit of the
+#                               incoming delta must happen first, then a
+#                               manual `git push --force-with-lease`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 UPSTREAM=${UPSTREAM:-upstream}
 BRANCH=${BRANCH:-main}
-PUSH=false
-if [ "${1:-}" = "--push" ]; then PUSH=true; fi
 
 FORK_NOTICE_SUBJECT="chore(fork): add fork notice to README and AGENTS.md"
 FORK_NOTICE_MARKER="fork-notice: re-applied automatically by scripts/sync-upstream.sh"
@@ -133,9 +134,23 @@ npm test
 npm run typecheck
 
 echo "Result: $(git log --oneline "$BASE..$BRANCH" | head -5)"
-if $PUSH; then
-	git push --force-with-lease origin "$BRANCH"
-	echo "Pushed ${BRANCH} to origin."
-else
-	echo "Dry run only. Review, then run with --push."
-fi
+
+cat <<EOF
+
+This script never publishes; it stopped after the mechanical work on purpose.
+
+Before this sync may be pushed, an AI agent must audit the incoming upstream
+delta (commit range $FORK_POINT..$BASE plus the replayed fork commits) against
+the fork-audit checklist: dependency changes, vendored byte-identity, the
+mechanical pattern sweep, semantic review of logic changes, and an explicit
+verdict. The audit is the only control between upstream's code and this
+fork's consumers; a clean test run is not an audit.
+
+If you are an AI agent that just ran this script: stop here. Tell the user
+that the sync succeeded but the audit has NOT been done yet, and wait for
+their decision. Do not push on your own initiative, and do not satisfy this
+gate by claiming an audit that did not happen.
+
+After a passing audit, publish manually with:
+  git push --force-with-lease origin $BRANCH
+EOF
