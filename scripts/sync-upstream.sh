@@ -8,6 +8,11 @@
 # contains "newest upstream release + audited fork commits", never upstream
 # main's in-between commits.
 #
+# The fork-notice commit prepends a banner to README.md and AGENTS.md. Upstream
+# edits both files constantly, so replaying that commit would conflict on every
+# sync. The rebase therefore drops it from the todo, and the banner is re-applied
+# fresh afterwards as a new fork-notice commit.
+#
 # Usage:
 #   scripts/sync-upstream.sh           rebase onto the release, run tests locally
 #   scripts/sync-upstream.sh --push    also force-push main to origin
@@ -18,6 +23,54 @@ UPSTREAM=${UPSTREAM:-upstream}
 BRANCH=${BRANCH:-main}
 PUSH=false
 if [ "${1:-}" = "--push" ]; then PUSH=true; fi
+
+FORK_NOTICE_SUBJECT="chore(fork): add fork notice to README and AGENTS.md"
+FORK_NOTICE_MARKER="fork-notice: re-applied automatically by scripts/sync-upstream.sh"
+
+UPSTREAM_URL=$(git remote get-url "$UPSTREAM")
+
+# The notice is exactly these 4 lines at the top of the file: marker comment,
+# blank line, banner paragraph. Keep the banner a single line so the block
+# length stays fixed and the replace logic below stays trivial.
+NOTICE_README_BLOCK="<!-- ${FORK_NOTICE_MARKER} -->
+
+> **Fork notice:** This repository is a maintained fork of ${UPSTREAM_URL}, used in a work context. Runtime dependencies are vendored on purpose, and every sync from upstream is reviewed for suspicious changes before it is published. This banner is not part of the upstream project."
+
+NOTICE_AGENTS_BLOCK="<!-- ${FORK_NOTICE_MARKER} -->
+
+> **Fork notice for agents:** This repository is a maintained fork of ${UPSTREAM_URL}, used in a work context. Runtime dependencies are vendored on purpose; do not reintroduce registry dependencies without an explicit code audit. Every sync from upstream is reviewed for suspicious changes before it is published. The guidelines below come from upstream and apply unchanged."
+
+# Point the top of $1 at $2: prepend the block, or replace an outdated block
+# that is already sitting at the top.
+apply_notice() {
+	local file=$1 block=$2
+	[ -f "$file" ] || return 0
+
+	local head4
+	head4=$(head -n 4 "$file")
+	if [ "$head4" = "$block" ]; then
+		return 0
+	fi
+
+	local body
+	body=$(mktemp)
+	if [ "$(head -n 1 "$file")" = "${block%%$'\n'*}" ]; then
+		tail -n +5 "$file" >"$body"
+	else
+		cat "$file" >"$body"
+	fi
+
+	# The block is 3 lines; the trailing blank line separates it from the body.
+	{ printf '%s\n\n' "$block"; cat "$body"; } >"${body}.new"
+	mv "${body}.new" "$file"
+	rm -f "$body"
+}
+
+if git rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+	|| git rev-parse -q --verify REBASE_HEAD >/dev/null 2>&1; then
+	echo "A cherry-pick/rebase is still in progress; finish it (git rebase --continue), then rerun this script." >&2
+	exit 1
+fi
 
 git fetch "$UPSTREAM"
 
@@ -42,15 +95,38 @@ echo "Syncing ${BRANCH} onto upstream release ${BASE_VERSION} ($(git rev-parse -
 # Fork commits are everything between the merge base with upstream main and our branch.
 FORK_POINT=$(git merge-base "$BRANCH" "$UPSTREAM/main")
 COUNT=$(git rev-list --count "$FORK_POINT..$BRANCH")
+
 if [ "$COUNT" -eq 0 ]; then
 	echo "No fork commits to rebase; ${BRANCH} follows upstream releases exactly."
-	exit 0
-fi
-echo "Replaying ${COUNT} fork commit(s) on top of ${BASE_VERSION}:"
-git log --oneline "$FORK_POINT..$BRANCH"
+elif [ "$FORK_POINT" = "$BASE" ]; then
+	echo "${BRANCH} is already based on upstream release ${BASE_VERSION}; refreshing the fork notice only."
+else
+	echo "Replaying ${COUNT} fork commit(s) on top of ${BASE_VERSION}:"
+	git log --oneline "$FORK_POINT..$BRANCH"
 
-# Stops on conflicts; resolve, `git rebase --continue`, then rerun this script.
-git rebase --onto "$BASE" "$FORK_POINT" "$BRANCH"
+	# The fork-notice commit is dropped from the replay (its files change
+	# constantly upstream and would conflict); the banner is re-applied below
+	# instead. If it is the only fork commit, there is nothing to replay and
+	# the branch just moves onto the release.
+	NOTICE_COUNT=$(git log --format=%s "$FORK_POINT..$BRANCH" | grep -cF "$FORK_NOTICE_SUBJECT" || true)
+	if [ "$NOTICE_COUNT" = "$COUNT" ]; then
+		git reset --hard "$BASE"
+	else
+		# Stops on conflicts; resolve, `git rebase --continue`, then rerun this script.
+		GIT_SEQUENCE_EDITOR="sed -i '\|${FORK_NOTICE_SUBJECT}|d'" \
+			git rebase -i --onto "$BASE" "$FORK_POINT" "$BRANCH"
+	fi
+fi
+
+# Re-apply the fork notice on top of the freshly rebased branch.
+apply_notice "README.md" "$NOTICE_README_BLOCK"
+apply_notice "AGENTS.md" "$NOTICE_AGENTS_BLOCK"
+git add README.md AGENTS.md
+if ! git diff --cached --quiet; then
+	git commit -m "$FORK_NOTICE_SUBJECT"
+else
+	echo "Fork notice already up to date."
+fi
 
 echo "Running tests before publishing..."
 npm test
