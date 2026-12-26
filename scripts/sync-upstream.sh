@@ -140,11 +140,12 @@ cat <<EOF
 This script never publishes; it stopped after the mechanical work on purpose.
 
 Before this sync may be pushed, an AI agent must audit the incoming upstream
-delta (commit range $FORK_POINT..$BASE plus the replayed fork commits) against
-the fork-audit checklist: dependency changes, vendored byte-identity, the
-mechanical pattern sweep, semantic review of logic changes, and an explicit
-verdict. The audit is the only control between upstream's code and this
-fork's consumers; a clean test run is not an audit.
+delta (commit range $FORK_POINT..$BASE) against the fork-audit checklist:
+dependency changes, vendored byte-identity, the mechanical pattern sweep,
+semantic review of logic changes, and an explicit verdict. The audit is the
+only control between upstream's code and this fork's consumers; a clean test
+run is not an audit. (Fork-local commits are the maintainer's own and are
+not part of this audit.)
 
 If you are an AI agent that just ran this script: stop here. Tell the user
 that the sync succeeded but the audit has NOT been done yet, and wait for
