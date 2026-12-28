@@ -1,0 +1,7 @@
+# Vendored from jsdiff 9.0.0 (npm pack diff@9.0.0), ESM build libesm/.
+# word.d.ts is fork-authored, not part of the published package.
+eda81a415869e67809f6a9f3fd6056062cb83a462118e07eec5e92b2e0c40ce9  LICENSE
+faa81734df6ea7f8034efc5572ad1bbf19c50b300fdd183baf0d7813c5eec3b2  diff/base.js
+c1d6a6c52ef517e4ea9df6d71465fa520ce677d1b4e127425e3c2d8cf14f7a22  diff/word.js
+0836eacdebdb30c8aba0e898f9c7a45e236d036848ccfb058f56745f5ff020d3  util/string.js
+cf8c4155307b4675c1a9a10c3d03c7f7596955a28596c7627f8db7cfbb482e96  diff/word.d.ts
