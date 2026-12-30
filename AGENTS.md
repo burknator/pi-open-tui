@@ -1,3 +1,7 @@
+<!-- fork-notice: re-applied automatically by scripts/sync-upstream.sh -->
+
+> **Fork notice for agents:** This repository is a maintained fork of https://github.com/OldSuns/pi-open-tui.git, used in a work context. Runtime dependencies are vendored on purpose; do not reintroduce registry dependencies without an explicit code audit. Every sync from upstream is reviewed for suspicious changes before it is published. The guidelines below come from upstream and apply unchanged.
+
 # Repository Guidelines
 
 ## Project Layout

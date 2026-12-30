@@ -1,3 +1,7 @@
+<!-- fork-notice: re-applied automatically by scripts/sync-upstream.sh -->
+
+> **Fork notice:** This repository is a maintained fork of https://github.com/OldSuns/pi-open-tui.git, used in a work context. Runtime dependencies are vendored on purpose, and every sync from upstream is reviewed for suspicious changes before it is published. This banner is not part of the upstream project.
+
 # pi-open-tui
 
 **English** | [简体中文](./README.zh-CN.md)
